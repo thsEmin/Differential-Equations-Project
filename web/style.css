@@ -159,3 +159,35 @@ footer a{color:#e8ebf0}
 .topbar nav{grid-column:2;gap:clamp(28px,5vw,60px)}
 .topbar nav a{font-size:21px}
 @media(max-width:620px){.topbar{display:flex}.brand{justify-self:auto}.topbar nav{gap:28px}.topbar nav a{font-size:17px}}
+
+/* Section 3: spoon in tea, laid out like the experiment card. */
+.spoon .entry{margin-bottom:28px}
+.spoon-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr)}
+.spoon-stage{min-width:0;padding:16px 20px 10px}
+#spoonCanvas{display:block;width:100%;height:auto;aspect-ratio:12/5;border-radius:3px;cursor:crosshair}
+.materials{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.materials button{border:0;border-right:1px solid var(--line);background:#fff;padding:8px 2px;color:var(--ink);font:600 12px var(--sans);cursor:pointer}
+.materials button:last-child{border-right:0}
+.materials button::before{content:"";display:block;width:16px;height:6px;margin:0 auto 4px;border-radius:3px;background:var(--swatch)}
+[data-material=silver]{--swatch:linear-gradient(90deg,#c3c8cf,#f4f6f8)}
+[data-material=copper]{--swatch:linear-gradient(90deg,#c5703f,#f2b48c)}
+[data-material=aluminium]{--swatch:linear-gradient(90deg,#bcc2c8,#e3e6e9)}
+[data-material=steel]{--swatch:linear-gradient(90deg,#8e959e,#dde1e5)}
+[data-material=wood]{--swatch:linear-gradient(90deg,#a8743f,#dcae74)}
+.materials button[aria-pressed=true]{background:var(--navy);color:#fff}
+.spoon-buttons{display:flex;gap:8px}
+.spoon-buttons .play{flex:1}
+.ghost{border:1px solid var(--line);border-radius:3px;padding:10px 16px;background:#fff;color:var(--ink);font:600 13px var(--sans);cursor:pointer}
+.ghost:hover{border-color:var(--ink)}
+.spoon-chart{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.chart-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;font-size:13px;font-weight:500}
+.chart-legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--muted);font:12px var(--mono)}
+.chart-legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+#spoonChart{display:block;width:100%;height:auto;margin-top:4px}
+@media(max-width:850px){.spoon-main{grid-template-columns:1fr}}
+@media(max-width:620px){
+  .spoon-stage{padding:12px 10px 8px}
+  .materials{grid-template-columns:repeat(3,1fr)}
+  .materials button:nth-child(3){border-right:0}
+  .materials button:nth-child(-n+3){border-bottom:1px solid var(--line)}
+}

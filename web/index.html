@@ -7,12 +7,12 @@
   <title>Learning the Heat Equation — Baku Higher Oil School</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#home" aria-label="Baku Higher Oil School — Home"><img src="baku-higher-oil-school-logo.png" alt="Baku Higher Oil School"></a>
-    <nav aria-label="Main navigation"><a href="#guide">Method</a><a href="#lab">Experiment</a><a href="#results">Results</a></nav>
+    <nav aria-label="Main navigation"><a href="#guide">Method</a><a href="#lab">Experiment</a><a href="#spoon">Spoon</a><a href="#results">Results</a></nav>
   </header>
 
   <main>
@@ -106,9 +106,62 @@
       </div>
     </section>
 
+    <section class="wrap spoon" id="spoon">
+      <div class="section-head"><h2><span>3</span>Everyday example: a spoon in hot tea</h2><p>The same equation, with real materials and real units.</p></div>
+
+      <article class="entry">
+        <h3><span>3.1</span>Why the handle warms up</h3>
+        <div>
+          <p>Leave a metal spoon in a cup of hot tea and, after a while, the handle grows warm. Heat enters where the spoon touches the tea and spreads along the metal from warmer parts to cooler ones, exactly as on the plate. Two things are new: the spoon loses a little heat to the room air all along its surface, and no heat leaves through its edges.</p>
+          <div class="equation"><math display="block"><mfrac><mrow><mo>∂</mo><mi>T</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>=</mo><mi>α</mi><mrow><mo>(</mo><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>T</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>T</mi></mrow><mrow><mo>∂</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></mfrac><mo>)</mo></mrow><mo>−</mo><mi>k</mi><mrow><mo>(</mo><mi>T</mi><mo>−</mo><msub><mi>T</mi><mtext>air</mtext></msub><mo>)</mo></mrow></math></div>
+          <dl class="terms"><div><dt><math><mi>α</mi></math></dt><dd>Thermal diffusivity of the spoon's material: how quickly heat spreads through it</dd></div><div><dt><math><mi>k</mi><mrow><mo>(</mo><mi>T</mi><mo>−</mo><msub><mi>T</mi><mtext>air</mtext></msub><mo>)</mo></mrow></math></dt><dd>Cooling to the room air. <i>k</i> = 2<i>h</i> / (<i>ρc</i>·<i>d</i>) with <i>h</i> = 10 W/m²K and thickness <i>d</i> = 1.5 mm</dd></div></dl>
+          <p>Under the tea the spoon is held at the tea's temperature; along the edge of the spoon <b>∂T/∂n = 0</b> (insulated); everywhere else it starts at 20 °C.</p>
+          <p>Comparing the two right-hand terms gives a <b>heat reach</b>, √(α/k): roughly how far along the handle heat travels before the air takes it away. For silver it is about 17 cm, longer than the spoon, so the handle gets hot. For stainless steel it is under 4 cm, which is why a steel spoon's handle stays comfortable.</p>
+        </div>
+      </article>
+
+      <div class="lab-card spoon-card">
+        <div class="lab-topline"><span><i class="live-dot"></i> <span id="spoonState">—</span></span><span>16 CM SPOON <b>·</b> 1.5 MM GRID <b>·</b> SI UNITS</span></div>
+        <div class="spoon-main">
+          <div class="spoon-stage">
+            <canvas id="spoonCanvas" width="1200" height="500" role="img" aria-label="Spoon standing in a cup of tea, coloured by temperature"></canvas>
+            <div class="color-legend"><span>20°C</span><div class="gradient-bar"></div><span>100°C</span><span class="legend-current">Plain material colour = room temperature · point to read</span></div>
+            <div class="spoon-chart">
+              <div class="chart-head"><span>Handle-end temperature</span><span class="chart-legend" id="spoonLegend"></span></div>
+              <canvas id="spoonChart" width="760" height="300" role="img" aria-label="Handle-end temperature over time for each material tried"></canvas>
+            </div>
+          </div>
+          <div class="panel">
+          <div class="controls">
+            <div class="control"><label><span>SPOON MATERIAL</span></label>
+              <div class="materials" role="group" aria-label="Spoon material">
+                <button type="button" data-material="silver" aria-pressed="true">Silver</button>
+                <button type="button" data-material="copper" aria-pressed="false">Copper</button>
+                <button type="button" data-material="aluminium" aria-pressed="false">Aluminium</button>
+                <button type="button" data-material="steel" aria-pressed="false">Steel</button>
+                <button type="button" data-material="wood" aria-pressed="false">Wood</button>
+              </div>
+            </div>
+            <div class="control"><label for="spoonTea"><span>TEA TEMPERATURE</span><output id="spoonTeaOut">90°C</output></label><input id="spoonTea" type="range" min="50" max="100" step="1" value="90"><div class="range-ends"><span>WARM</span><span>BOILING</span></div></div>
+            <div class="control"><label for="spoonDip"><span>LENGTH UNDER THE TEA</span><output id="spoonDipOut">5.0 cm</output></label><input id="spoonDip" type="range" min="2" max="7" step="0.1" value="5"><div class="range-ends"><span>JUST THE TIP</span><span>DEEP</span></div></div>
+            <div class="control"><label for="spoonSpeed"><span>PLAYBACK SPEED</span><output id="spoonSpeedOut">20×</output></label><input id="spoonSpeed" type="range" min="0" max="2" step="0.01" value="1.3"><div class="range-ends"><span>REAL TIME</span><span>100× FASTER</span></div></div>
+            <div class="spoon-buttons"><button type="button" id="spoonPlay" class="play">▶ Dip the spoon</button><button type="button" id="spoonReset" class="ghost">↺ Reset</button></div>
+          </div>
+            <div class="results-strip">
+              <div class="metric"><span>HANDLE END</span><strong id="spoonEnd">—</strong><small>marked on the spoon</small></div>
+              <div class="metric"><span>ELAPSED TIME</span><strong id="spoonClock">—</strong><small>real minutes : seconds</small></div>
+              <div class="metric"><span>HANDLE FEELS HOT AFTER</span><strong id="spoonReach">—</strong><small>handle end above 45°C</small></div>
+              <div class="metric"><span>HEAT REACH √(α/k)</span><strong id="spoonDepth">—</strong><small id="spoonAlpha">—</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>Figure 3.</b> A spoon seen from above, standing in a cup of tea. Try silver, then stainless steel: previous runs stay on the chart for comparison. Material values are textbook room-temperature figures; the tea is assumed to keep its temperature.</p>
+    </section>
+
     <section id="results">
       <div class="wrap">
-        <div class="section-head"><h2><span>3</span>Results</h2><p>Accuracy on 200 heater settings that were not used for training or model selection.</p></div>
+        <div class="section-head"><h2><span>4</span>Results</h2><p>Accuracy on 200 heater settings that were not used for training or model selection.</p></div>
         <figure class="table">
           <figcaption><b>Table 1.</b> Network error against the numerical solver, in degrees.</figcaption>
           <div class="table-scroll">
@@ -131,5 +184,6 @@
 
   <footer><div class="wrap"><a class="brand" href="#home" aria-label="Baku Higher Oil School — Home"><img src="baku-higher-oil-school-logo.png" alt="Baku Higher Oil School"></a><p>Heat equation × physics-informed neural network</p><a href="#home">Back to top ↑</a></div></footer>
   <script src="app.js?v=9" defer></script>
+  <script src="spoon.js?v=4" defer></script>
 </body>
 </html>
