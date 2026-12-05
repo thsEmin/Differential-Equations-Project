@@ -60,7 +60,7 @@ figcaption b,.caption b{color:var(--ink)}
 .tabs button[aria-pressed=true]{background:var(--navy);color:#fff}
 .plate{position:relative;width:100%;aspect-ratio:1}
 #mapCanvas{display:block;width:100%;height:100%;background:#17132c;image-rendering:pixelated;cursor:crosshair}
-#mapCanvas.rotating{cursor:grab;touch-action:pan-y;image-rendering:auto}
+#mapCanvas.rotating{cursor:grab;touch-action:none;image-rendering:auto}
 #heater{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border:0;border-radius:50%;background:transparent;cursor:grab;touch-action:none}
 #heater[hidden]{display:none}
 .view-foot{display:flex;justify-content:space-between;gap:10px;padding-top:8px;font:12px var(--mono);color:var(--muted)}
@@ -169,11 +169,11 @@ footer a{color:#e8ebf0}
 .materials button{border:0;border-right:1px solid var(--line);background:#fff;padding:8px 2px;color:var(--ink);font:600 12px var(--sans);cursor:pointer}
 .materials button:last-child{border-right:0}
 .materials button::before{content:"";display:block;width:16px;height:6px;margin:0 auto 4px;border-radius:3px;background:var(--swatch)}
-[data-material=silver]{--swatch:linear-gradient(90deg,#c3c8cf,#f4f6f8)}
-[data-material=copper]{--swatch:linear-gradient(90deg,#c5703f,#f2b48c)}
-[data-material=aluminium]{--swatch:linear-gradient(90deg,#bcc2c8,#e3e6e9)}
-[data-material=steel]{--swatch:linear-gradient(90deg,#8e959e,#dde1e5)}
-[data-material=wood]{--swatch:linear-gradient(90deg,#a8743f,#dcae74)}
+[data-material=silver],[data-plate-material=silver]{--swatch:linear-gradient(90deg,#c3c8cf,#f4f6f8)}
+[data-material=copper],[data-plate-material=copper]{--swatch:linear-gradient(90deg,#c5703f,#f2b48c)}
+[data-material=aluminium],[data-plate-material=aluminium]{--swatch:linear-gradient(90deg,#bcc2c8,#e3e6e9)}
+[data-material=steel],[data-plate-material=steel]{--swatch:linear-gradient(90deg,#8e959e,#dde1e5)}
+[data-material=wood],[data-plate-material=wood]{--swatch:linear-gradient(90deg,#a8743f,#dcae74)}
 .materials button[aria-pressed=true]{background:var(--navy);color:#fff}
 .spoon-buttons{display:flex;gap:8px}
 .spoon-buttons .play{flex:1}
@@ -191,3 +191,13 @@ footer a{color:#e8ebf0}
   .materials button:nth-child(3){border-right:0}
   .materials button:nth-child(-n+3){border-bottom:1px solid var(--line)}
 }
+
+/* Zoom buttons over the 3D surface. */
+.zoom-controls{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+.zoom-controls[hidden]{display:none}
+.zoom-controls button{width:36px;height:36px;border:0;border-bottom:1px solid rgba(255,255,255,.2);background:rgba(16,28,46,.85);color:#fff;font:600 18px var(--sans);cursor:pointer}
+.zoom-controls button:last-child{border-bottom:0}
+.zoom-controls button:hover{background:var(--blue)}
+.lab .plate{outline:6px solid var(--rim,#c3c8cf);outline-offset:0}
+.materials.plate-materials{grid-template-columns:repeat(3,1fr)}
+@media(max-width:620px){.plate-materials button:nth-child(-n+3){border-bottom:0}}

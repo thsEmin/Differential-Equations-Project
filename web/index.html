@@ -7,7 +7,7 @@
   <title>Learning the Heat Equation — Baku Higher Oil School</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <header class="topbar">
@@ -80,13 +80,20 @@
             <div class="stage-inner">
               <div class="view-title"><h3>Trained model</h3><span class="model-tag">PHYSICS-INFORMED</span></div>
               <div class="tabs" role="group" aria-label="Map view"><button type="button" data-view="map" aria-pressed="true">Heat map</button><button type="button" data-view="surface" aria-pressed="false">3D surface</button></div>
-              <div class="plate"><canvas id="mapCanvas" width="480" height="480" role="img" aria-label="Predicted temperature map"></canvas><button type="button" id="heater" aria-label="Heater position. Drag, or use the arrow keys."></button></div>
+              <div class="plate"><canvas id="mapCanvas" width="480" height="480" role="img" aria-label="Predicted temperature map"></canvas><button type="button" id="heater" aria-label="Heater position. Drag, or use the arrow keys."></button><div class="zoom-controls" id="zoomControls" hidden><button type="button" id="zoomIn" aria-label="Zoom in">+</button><button type="button" id="zoomOut" aria-label="Zoom out">−</button><button type="button" id="zoomReset" aria-label="Reset view">⟲</button></div></div>
               <div class="view-foot"><span id="viewNote">Predicts the whole plate in one pass</span><b id="modelTime">—</b></div>
               <div class="color-legend"><span>COOLER</span><div class="gradient-bar"></div><span>HOTTER</span><span class="legend-current" id="tempRange">—</span></div>
             </div>
           </div>
           <div class="panel">
             <div class="controls">
+            <div class="control"><label><span>PLATE MATERIAL</span><output id="materialNote">α = 0.050 model units</output></label>
+              <div class="materials plate-materials" role="group" aria-label="Plate material">
+                <button type="button" data-plate-material="silver" aria-pressed="true">Silver</button>
+                <button type="button" data-plate-material="copper" aria-pressed="false">Copper</button>
+                <button type="button" data-plate-material="aluminium" aria-pressed="false">Aluminium</button>
+              </div>
+            </div>
             <div class="control" data-key="x"><label for="heaterX"><span>HEATER X</span><output id="xOut">0.50</output></label><input id="heaterX" type="range" min="0.18" max="0.82" step="0.01" value="0.5"><div class="range-ends"><span>LEFT</span><span>RIGHT</span></div></div>
             <div class="control" data-key="y"><label for="heaterY"><span>HEATER Y</span><output id="yOut">0.50</output></label><input id="heaterY" type="range" min="0.18" max="0.82" step="0.01" value="0.5"><div class="range-ends"><span>DOWN</span><span>UP</span></div></div>
             <div class="control" data-key="strength"><label for="strength"><span>HEATER STRENGTH</span><output id="strengthOut">1.00</output></label><input id="strength" type="range" min="0.6" max="1.4" step="0.01" value="1"><div class="range-ends"><span>GENTLE</span><span>STRONG</span></div></div>
@@ -102,7 +109,7 @@
           </div>
         </div>
       </div>
-        <p class="caption"><b>Figure 2.</b> Temperature predicted by the network for the chosen heater position, strength and time. Illustrative model units; not measured metal temperatures.</p>
+        <p class="caption"><b>Figure 2.</b> Temperature predicted by the network for the chosen material, heater position, strength and time. Every material gets the same heater power; a lower diffusivity α spreads the heat more slowly, so it builds up around the heater. The plate’s rim shows the chosen material. Illustrative model units; not measured metal temperatures.</p>
       </div>
     </section>
 
@@ -183,7 +190,7 @@
   </main>
 
   <footer><div class="wrap"><a class="brand" href="#home" aria-label="Baku Higher Oil School — Home"><img src="baku-higher-oil-school-logo.png" alt="Baku Higher Oil School"></a><p>Heat equation × physics-informed neural network</p><a href="#home">Back to top ↑</a></div></footer>
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=13" defer></script>
   <script src="spoon.js?v=4" defer></script>
 </body>
 </html>
