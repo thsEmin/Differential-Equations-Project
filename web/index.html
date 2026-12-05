@@ -7,12 +7,12 @@
   <title>Learning the Heat Equation — Baku Higher Oil School</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#home" aria-label="Baku Higher Oil School — Home"><img src="baku-higher-oil-school-logo.png" alt="Baku Higher Oil School"></a>
-    <nav aria-label="Main navigation"><a href="#guide">Method</a><a href="#lab">Experiment</a><a href="#spoon">Spoon</a><a href="#results">Results</a></nav>
+    <nav aria-label="Main navigation"><a href="#guide">Method</a><a href="#lab">Experiment</a><a href="#spoon">Spoon</a><a href="#conclusion">Conclusion</a></nav>
   </header>
 
   <main>
@@ -166,27 +166,87 @@
       <p class="caption"><b>Figure 3.</b> A spoon seen from above, standing in a cup of tea. Try silver, then stainless steel: previous runs stay on the chart for comparison. Material values are textbook room-temperature figures; the tea is assumed to keep its temperature.</p>
     </section>
 
-    <section id="results">
+    <section class="band" id="conclusion">
       <div class="wrap">
-        <div class="section-head"><h2><span>4</span>Results</h2><p>Accuracy on 200 heater settings that were not used for training or model selection.</p></div>
-        <figure class="table">
-          <figcaption><b>Table 1.</b> Network error against the numerical solver, in degrees.</figcaption>
-          <div class="table-scroll">
-            <table>
-              <thead><tr><th scope="col">Time</th><th scope="col">RMSE</th><th scope="col">Error relative to temperature rise</th><th scope="col">Largest error</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">0.030</th><td>0.018</td><td>23.7 %</td><td>0.25</td></tr>
-                <tr><th scope="row">0.075</th><td>0.023</td><td>14.1 %</td><td>0.33</td></tr>
-                <tr><th scope="row">0.150</th><td>0.018</td><td>6.3 %</td><td>0.21</td></tr>
-                <tr><th scope="row">0.225</th><td>0.019</td><td>5.1 %</td><td>0.17</td></tr>
-                <tr><th scope="row">0.300</th><td>0.032</td><td>6.9 %</td><td>0.27</td></tr>
-              </tbody>
-            </table>
+        <div class="section-head"><h2><span>4</span>Results and conclusion</h2><p>What the project shows, and where it stops.</p></div>
+
+        <article class="entry">
+          <h3><span>4.1</span>The network learned the heat equation</h3>
+          <div>
+            <p>Trained on 2,000 simulated heater settings, the physics-informed network predicts the whole 48 × 48 plate in a single pass. On 200 settings it never saw during training, its average error is about 0.03°, and it answers faster than the numerical solver (the live speedup is shown in the Experiment card).</p>
+            <figure class="table">
+              <figcaption><b>Table 1.</b> Network error against the numerical solver on unseen heater settings, in degrees.</figcaption>
+              <div class="table-scroll">
+                <table>
+                  <thead><tr><th scope="col">Time</th><th scope="col">RMSE</th><th scope="col">Error relative to temperature rise</th><th scope="col">Largest error</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">0.030</th><td>0.018</td><td>23.7 %</td><td>0.25</td></tr>
+                    <tr><th scope="row">0.075</th><td>0.023</td><td>14.1 %</td><td>0.33</td></tr>
+                    <tr><th scope="row">0.150</th><td>0.018</td><td>6.3 %</td><td>0.21</td></tr>
+                    <tr><th scope="row">0.225</th><td>0.019</td><td>5.1 %</td><td>0.17</td></tr>
+                    <tr><th scope="row">0.300</th><td>0.032</td><td>6.9 %</td><td>0.27</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>At time zero the error is exactly zero by construction. Relative error is largest early on, when the plate has barely warmed.</p>
+            </figure>
           </div>
-          <p>At time zero the error is exactly zero by construction. Relative error is largest early on, when the plate has barely warmed.</p>
-        </figure>
+        </article>
+
+        <article class="entry">
+          <h3><span>4.2</span>The material decides how far heat travels</h3>
+          <div>
+            <p>On the plate, a lower diffusivity spreads the same heater power more slowly, so the heat piles up around the heater. The network follows the solver closely for all three metals:</p>
+            <figure class="table">
+              <figcaption><b>Table 2.</b> Plate peak temperature, heater centred, strength 1, time 0.30.</figcaption>
+              <div class="table-scroll">
+                <table>
+                  <thead><tr><th scope="col">Material</th><th scope="col">Network peak</th><th scope="col">Solver peak</th><th scope="col">RMSE</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Silver</th><td>22.15°</td><td>22.22°</td><td>0.030</td></tr>
+                    <tr><th scope="row">Copper</th><td>22.61°</td><td>22.70°</td><td>0.020</td></tr>
+                    <tr><th scope="row">Aluminium</th><td>22.73°</td><td>22.87°</td><td>0.023</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </figure>
+            <p>In the spoon, heat also leaks into the air, so what matters is how far it gets before it is lost: the heat reach √(α/k).</p>
+            <figure class="table">
+              <figcaption><b>Table 3.</b> Spoon in tea at 90 °C, 5 cm under the tea, once the temperatures stop changing.</figcaption>
+              <div class="table-scroll">
+                <table>
+                  <thead><tr><th scope="col">Material</th><th scope="col">Handle end</th><th scope="col">Feels hot (45 °C) after (min:s)</th><th scope="col">Heat reach</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Silver</th><td>74.2 °C</td><td>0:29</td><td>17.5 cm</td></tr>
+                    <tr><th scope="row">Copper</th><td>73.2 °C</td><td>0:44</td><td>16.9 cm</td></tr>
+                    <tr><th scope="row">Aluminium</th><td>66.0 °C</td><td>0:54</td><td>13.3 cm</td></tr>
+                    <tr><th scope="row">Stainless steel</th><td>24.1 °C</td><td>never</td><td>3.5 cm</td></tr>
+                    <tr><th scope="row">Wood</th><td>20.0 °C</td><td>never</td><td>0.3 cm</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>When the heat reach is longer than the spoon, the handle gets hot within a minute; when it is a few centimetres, the handle stays near room temperature.</p>
+            </figure>
+          </div>
+        </article>
+
+        <article class="entry">
+          <h3><span>4.3</span>Limits</h3>
+          <div>
+            <p>The network was trained for a single diffusivity. Other metals are reached by rescaling time, which works for copper and aluminium; steel and wood would need times far shorter than the network learned, so they appear only in the spoon, which uses the solver directly. Plate temperatures are in illustrative model units. The spoon uses textbook material values and assumes the tea keeps its temperature.</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <h3><span>4.4</span>Conclusion</h3>
+          <div>
+            <p>A physics-informed neural network can stand in for a numerical solver: within the conditions it was trained on, it reproduces the heat equation's solution to a few hundredths of a degree, in a single fast pass. The same equation also explains an everyday observation, why a silver spoon's handle gets hot while a steel one stays cool. The natural next step is to train the network with α as an input, so that one model covers every material.</p>
+          </div>
+        </article>
       </div>
     </section>
+
+
   </main>
 
   <footer><div class="wrap"><a class="brand" href="#home" aria-label="Baku Higher Oil School — Home"><img src="baku-higher-oil-school-logo.png" alt="Baku Higher Oil School"></a><p>Heat equation × physics-informed neural network</p><a href="#home">Back to top ↑</a></div></footer>
