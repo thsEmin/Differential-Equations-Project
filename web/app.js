@@ -122,7 +122,7 @@ function drawSurface(field,x,y) {
   ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
   ctx.beginPath(); ctx.moveTo(foot[0],foot[1]); ctx.lineTo(top[0],top[1]); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(top[0],top[1],4,0,Math.PI*2); ctx.fill();
-  ctx.font='16px "DM Mono",monospace'; ctx.fillText('Height and colour show temperature',18,30);
+  ctx.font='16px "IBM Plex Mono",monospace'; ctx.fillText('Height and colour show temperature',18,30);
   ctx.restore();
 }
 
@@ -230,6 +230,22 @@ for(const button of document.querySelectorAll('[data-view]')) button.addEventLis
 for(const input of Object.values(controls))input.addEventListener('input',()=>{ if(input===controls.time) stop(); schedule(); });
 $('play').addEventListener('click',play);
 
+// Figure 1: solver snapshots of one heater, sharing a colour scale.
+function drawEvolution() {
+  const canvases=[...document.querySelectorAll('[data-time]')];
+  const fields=canvases.map(c=>solve(0.4,0.55,1,Math.round(+c.dataset.time/DT)));
+  const top=Math.max(...fields[fields.length-1]);
+  canvases.forEach((canvas,k)=>{
+    const ctx=canvas.getContext('2d'), tile=canvas.width/N;
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      ctx.fillStyle=rgb(heatColor(AMBIENT+(fields[k][r*N+c]-AMBIENT)/(top-AMBIENT)*SPAN));
+      ctx.fillRect(c*tile,(N-1-r)*tile,tile,tile);
+    }
+  });
+  $('figureMax').textContent=`${top.toFixed(1)}°`;
+}
+
+drawEvolution();
 $('play').disabled=true;
 loadModel().then(()=>{ $('status').textContent='LIVE SIMULATION'; $('play').disabled=false; update(); }).catch(error=>{
   $('status').textContent='MODEL NOT LOADED';
