@@ -1,7 +1,12 @@
 const N = 48, ALPHA = 0.05, DT = 0.0015, STEPS = 200, AMBIENT = 20, DX = 1 / (N - 1);
+// Fixed display ranges, so a weaker heater or an earlier time looks dimmer.
+// 23.3° covers the hottest centred heater at full strength and final time.
+const MAX_TEMP = 23.3, SPAN = MAX_TEMP - AMBIENT;
+const END_TIME = DT * STEPS, LOW = 0.18, HIGH = 0.82;
 const $ = (id) => document.getElementById(id);
 const controls = { x: $('heaterX'), y: $('heaterY'), strength: $('strength'), time: $('time') };
-const state = { model: null, timer: null };
+const mapCanvas = $('mapCanvas'), heater = $('heater');
+const state = { model: null, timer: null, frame: null, playing: null, view: 'map', angle: -0.6, data: null };
 
 async function loadModel() {
   const response = await fetch('model.json');
@@ -18,7 +23,7 @@ function features(row) {
 }
 
 function predict(x, y, strength, seconds) {
-  const m=state.model, t=seconds/(DT*STEPS), f=features([x,y,strength,t]);
+  const m=state.model, t=seconds/END_TIME, f=features([x,y,strength,t]);
   const hidden = m.w1[0].map((_,j)=>Math.tanh(f.reduce((sum,v,i)=>sum+v*m.w1[i][j],m.b1[j])));
   const rise = new Float64Array(N*N);
   for (let i=0;i<rise.length;i++) {
@@ -48,22 +53,6 @@ function solve(x,y,strength,steps) {
   return u;
 }
 
-const palette=[[23,19,44],[70,28,104],[131,35,103],[187,47,78],[229,87,47],[247,174,56],[255,243,130]];
-function color(value,min,max) {
-  const z=Math.max(0,Math.min(0.999999,(value-min)/(max-min||1)))*(palette.length-1),i=Math.floor(z),q=z-i;
-  return palette[i].map((v,k)=>Math.round(v*(1-q)+palette[i+1][k]*q));
-}
-function draw(canvas,values,min,max,x,y) {
-  const ctx=canvas.getContext('2d'), tile=canvas.width/N;
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    const [red,green,blue]=color(values[r*N+c],min,max);
-    ctx.fillStyle=`rgb(${red},${green},${blue})`;
-    ctx.fillRect(c*tile,(N-1-r)*tile,tile+.5,tile+.5);
-  }
-  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(x*(canvas.width-1),(1-y)*(canvas.height-1),7,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x*(canvas.width-1),(1-y)*(canvas.height-1),2,0,Math.PI*2);ctx.fill();
-}
 function rmse(a,b,where=null) {let sum=0,n=0;for(let i=0;i<a.length;i++)if(!where||where(i)){sum+=(a[i]-b[i])**2;n++;}return Math.sqrt(sum/Math.max(1,n));}
 function median(v){v.sort((a,b)=>a-b);return v[Math.floor(v.length/2)];}
 function elapsed(fn){const start=performance.now();fn();return performance.now()-start;}
@@ -74,29 +63,176 @@ function benchmark(x,y,strength,steps){
   return {model:median(modelTimes),solver:median(solverTimes)};
 }
 
+/* ---------- colour ---------- */
+const clamp=(v,low,high)=>Math.max(low,Math.min(high,v));
+const palette=[[23,19,44],[70,28,104],[131,35,103],[187,47,78],[229,87,47],[247,174,56],[255,243,130]];
+function heatColor(temp) {
+  const z=clamp((temp-AMBIENT)/SPAN,0,0.999999)*(palette.length-1),i=Math.floor(z),q=z-i;
+  return palette[i].map((v,k)=>Math.round(v*(1-q)+palette[i+1][k]*q));
+}
+const rgb=(c)=>`rgb(${c.map(Math.round).join(',')})`;
+
+// Bilinear reading between grid points; u and v run from 0 to 1.
+function sample(field,u,v) {
+  const gx=clamp(u,0,1)*(N-1), gy=clamp(v,0,1)*(N-1);
+  const c=Math.min(N-2,Math.floor(gx)), r=Math.min(N-2,Math.floor(gy)), a=gx-c, b=gy-r, i=r*N+c;
+  return (field[i]*(1-a)+field[i+1]*a)*(1-b)+(field[i+N]*(1-a)+field[i+N+1]*a)*b;
+}
+
+/* ---------- map ---------- */
+function drawMap(values,x,y) {
+  const ctx=mapCanvas.getContext('2d'), tile=mapCanvas.width/N;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    ctx.fillStyle=rgb(heatColor(values[r*N+c]));
+    ctx.fillRect(c*tile,(N-1-r)*tile,tile+.5,tile+.5);
+  }
+  const hx=x*(mapCanvas.width-1), hy=(1-y)*(mapCanvas.height-1);
+  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(hx,hy,7,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx,hy,2,0,Math.PI*2);ctx.fill();
+}
+
+function drawSurface(field,x,y) {
+  const ctx=mapCanvas.getContext('2d'), size=600;
+  ctx.save(); ctx.scale(mapCanvas.width/size,mapCanvas.height/size);
+  const cos=Math.cos(state.angle), sin=Math.sin(state.angle), tilt=Math.PI/6, scale=400;
+  const project=(u,v,temp)=>{
+    const px=u-0.5, py=v-0.5, rx=px*cos-py*sin, ry=px*sin+py*cos, z=(temp-AMBIENT)/SPAN*0.5;
+    return [size/2+rx*scale, 360-(ry*Math.sin(tilt)+z*Math.cos(tilt))*scale, ry];
+  };
+  ctx.fillStyle='#17132c'; ctx.fillRect(0,0,size,size);
+  const points=[];
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++) points.push(project(c*DX,r*DX,field[r*N+c]));
+  const quads=[];
+  for(let r=0;r<N-1;r++) for(let c=0;c<N-1;c++) {
+    const ids=[r*N+c,r*N+c+1,(r+1)*N+c+1,(r+1)*N+c];
+    quads.push({ids,depth:ids.reduce((s,i)=>s+points[i][2],0),temp:ids.reduce((s,i)=>s+field[i],0)/4});
+  }
+  quads.sort((a,b)=>b.depth-a.depth);
+  ctx.lineWidth=0.7;
+  for(const quad of quads) {
+    ctx.beginPath();
+    quad.ids.forEach((i,k)=>ctx[k?'lineTo':'moveTo'](points[i][0],points[i][1]));
+    ctx.closePath();
+    const c=heatColor(quad.temp);
+    ctx.fillStyle=rgb(c); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.stroke();
+  }
+  const foot=project(x,y,AMBIENT), top=project(x,y,sample(field,x,y));
+  ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+  ctx.beginPath(); ctx.moveTo(foot[0],foot[1]); ctx.lineTo(top[0],top[1]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(top[0],top[1],4,0,Math.PI*2); ctx.fill();
+  ctx.font='16px "DM Mono",monospace'; ctx.fillText('Height and colour show temperature',18,30);
+  ctx.restore();
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  if(!state.data) return;
+  const {prediction,x,y}=state.data, surface=state.view==='surface';
+  if(surface) drawSurface(prediction,x,y); else drawMap(prediction,x,y);
+  heater.hidden=surface;
+  heater.style.left=`${x*100}%`; heater.style.top=`${(1-y)*100}%`;
+}
+
 function update(){
+  state.frame=null;
+  if(!state.model) return;
   const x=+controls.x.value,y=+controls.y.value,strength=+controls.strength.value,seconds=+controls.time.value;
   $('xOut').value=x.toFixed(2);$('yOut').value=y.toFixed(2);$('strengthOut').value=strength.toFixed(2);$('timeOut').value=seconds.toFixed(3);
   const steps=Math.round(seconds/DT),reference=solve(x,y,strength,steps),prediction=predict(x,y,strength,seconds);
-  // Fixed colour scale, so a weaker heater or an earlier time looks dimmer.
-  // 23.3° covers the hottest centred heater at full strength and final time.
-  const min=AMBIENT,max=23.3;
-  draw($('modelCanvas'),prediction,min,max,x,y);
-  $('tempRange').textContent=`SCALE ${min.toFixed(1)}° — ${max.toFixed(1)}° · PEAK ${Math.max(...prediction).toFixed(2)}°`;
+  state.data={reference,prediction,x,y};
+  render();
+  $('tempRange').textContent=`SCALE ${AMBIENT.toFixed(1)}° — ${MAX_TEMP.toFixed(1)}° · PEAK ${Math.max(...prediction).toFixed(2)}°`;
+  $('peak').textContent=`${Math.max(...prediction).toFixed(2)}°`;
+  $('solverPeak').textContent=`solver reference ${Math.max(...reference).toFixed(2)}°`;
   $('rmse').textContent=rmse(reference,prediction).toFixed(4);
   const hottest=Math.max(...reference)-AMBIENT;
   $('hotError').textContent=rmse(reference,prediction,i=>reference[i]-AMBIENT>=hottest*.5).toFixed(4);
-  $('modelTime').textContent='calculating…';$('speedup').textContent='—';
+  $('speedup').textContent='—'; $('times').textContent='measuring…'; $('modelTime').textContent='calculating…';
   clearTimeout(state.timer);
   state.timer=setTimeout(()=>{
     const timing=benchmark(x,y,strength,steps);
-    $('modelTime').textContent=`${timing.model.toFixed(3)} ms`;
     $('speedup').textContent=`${(timing.solver/Math.max(timing.model,.00001)).toFixed(1)}×`;
-  },50);
+    $('times').textContent=`solver ${timing.solver.toFixed(2)} ms`;
+    $('modelTime').textContent=`${timing.model.toFixed(3)} ms`;
+  },300);
+}
+function schedule(){ if(!state.frame) state.frame=requestAnimationFrame(update); }
+
+/* ---------- animation ---------- */
+function stop() {
+  cancelAnimationFrame(state.playing); state.playing=null; $('play').textContent='▶ Play heat spreading';
+}
+function play() {
+  if(state.playing) return stop();
+  const start=+controls.time.value>=END_TIME-1e-9?0:+controls.time.value, began=performance.now(), duration=6000;
+  $('play').textContent='❚❚ Pause';
+  const tick=(now)=>{
+    const time=Math.min(END_TIME,start+Math.max(0,now-began)/duration*END_TIME);
+    controls.time.value=time; update();
+    if(time<END_TIME) state.playing=requestAnimationFrame(tick); else stop();
+  };
+  state.playing=requestAnimationFrame(tick);
 }
 
-for(const input of Object.values(controls))input.addEventListener('input',update);
-loadModel().then(update).catch(error=>{
-  document.querySelector('.lab-card').insertAdjacentHTML('afterbegin',`<p class="load-error">The trained model could not be loaded. Serve this folder through a local web server so the browser can load model.json.</p>`);
+/* ---------- interaction ---------- */
+function position(event) {
+  const box=mapCanvas.getBoundingClientRect();
+  return {u:clamp((event.clientX-box.left)/box.width,0,1),v:clamp(1-(event.clientY-box.top)/box.height,0,1)};
+}
+function moveHeater(u,v) {
+  controls.x.value=clamp(u,LOW,HIGH); controls.y.value=clamp(v,LOW,HIGH); schedule();
+}
+let drag=null, touched=false;
+function startDrag(event) {
+  touched=event.pointerType==='touch';
+  if(state.view==='surface') drag={rotate:true,last:event.clientX};
+  else if(event.currentTarget===heater||!touched) { drag={rotate:false}; if(event.currentTarget!==heater) { const p=position(event); moveHeater(p.u,p.v); } }
+  else return;
+  event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault();
+}
+function moveDrag(event) {
+  if(drag&&drag.rotate) { state.angle+=(event.clientX-drag.last)*0.012; drag.last=event.clientX; render(); return; }
+  const p=position(event);
+  if(drag) moveHeater(p.u,p.v);
+}
+for(const target of [mapCanvas,heater]) {
+  target.addEventListener('pointerdown',startDrag);
+  target.addEventListener('pointermove',moveDrag);
+  for(const name of ['pointerup','pointercancel']) target.addEventListener(name,()=>{drag=null;});
+}
+// On touch screens a tap moves the heater, so swiping still scrolls the page.
+mapCanvas.addEventListener('click',(event)=>{
+  if(!touched||state.view==='surface') return;
+  const p=position(event); moveHeater(p.u,p.v);
+});
+heater.addEventListener('keydown',(event)=>{
+  const move={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,.01],ArrowDown:[0,-.01]}[event.key];
+  if(!move) return;
+  event.preventDefault(); moveHeater(+controls.x.value+move[0],+controls.y.value+move[1]);
+});
+mapCanvas.addEventListener('keydown',(event)=>{
+  if(state.view!=='surface'||!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+  event.preventDefault(); state.angle+=event.key==='ArrowLeft'?-.15:.15; render();
+});
+
+for(const button of document.querySelectorAll('[data-view]')) button.addEventListener('click',()=>{
+  state.view=button.dataset.view;
+  for(const other of document.querySelectorAll('[data-view]')) other.setAttribute('aria-pressed',String(other===button));
+  const surface=state.view==='surface';
+  mapCanvas.classList.toggle('rotating',surface);
+  if(surface) mapCanvas.tabIndex=0; else mapCanvas.removeAttribute('tabindex');
+  mapCanvas.setAttribute('aria-label',surface?'Three-dimensional view of predicted temperature':'Predicted temperature map');
+  $('viewNote').textContent=surface?'Drag sideways or use arrow keys to rotate':'Predicts the whole plate in one pass';
+  render();
+});
+for(const input of Object.values(controls))input.addEventListener('input',()=>{ if(input===controls.time) stop(); schedule(); });
+$('play').addEventListener('click',play);
+
+$('play').disabled=true;
+loadModel().then(()=>{ $('status').textContent='LIVE SIMULATION'; $('play').disabled=false; update(); }).catch(error=>{
+  $('status').textContent='MODEL NOT LOADED';
+  document.querySelector('.lab-card').insertAdjacentHTML('afterbegin',`<p class="load-error">The trained model could not be loaded. Try refreshing the page. When running locally, serve this folder through a web server.</p>`);
   console.error(error);
 });

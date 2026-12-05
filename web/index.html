@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f1e8">
   <title>Heat, Learned — Differential Equations × Machine Learning</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -18,7 +18,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span></span> A SMALL SCIENTIFIC COMPUTING EXPERIMENT</p>
         <h1>Heat moves.<br><em>Can a model<br>keep up?</em></h1>
-        <p class="hero-intro">We put two approaches side by side: a numerical solver that follows the heat equation step by step, and a trained neural network that learned to predict the plate.</p>
+        <p class="hero-intro">A trained neural network predicts how a heated plate warms, in a single pass. We check it against a numerical solver that follows the heat equation step by step.</p>
         <a class="button" href="#guide">Understand the project <span>↓</span></a>
         <p class="hero-foot">A browser-based, interactive demonstration<br>One plate · One heat source · Two methods</p>
       </div>
@@ -35,7 +35,7 @@
       <div class="story-grid">
         <aside class="story-aside"><span class="aside-number">THE QUESTION</span><p>Can a model trained to respect a heat equation predict a temperature map faster than a step-by-step solver?</p><a href="#lab">Try the experiment ↑</a></aside>
         <div class="story-content">
-          <article class="story-block"><span class="chapter">01 / THE PHYSICS</span><div><h3>What does the heat equation say?</h3><p>At each point on a plate, temperature changes as heat flows in from warmer neighbors, flows out toward cooler neighbors, and arrives from a heater. Our simplified two-dimensional equation is:</p><div class="equation" aria-label="Partial T over partial t equals alpha times the sum of partial squared T over partial x squared and partial y squared, plus heat from the source"><code>∂T/∂t = α (∂²T/∂x² + ∂²T/∂y²) + q(x, y)</code></div><p class="equation-key"><b>T</b> temperature · <b>t</b> time · <b>α</b> how readily heat spreads · <b>q</b> heat supplied by the heater</p><p>In everyday words: a spot warms when heat flows into it or the heater adds energy. The plate edges are held at room temperature.</p></div></article>
+          <article class="story-block"><span class="chapter">01 / THE PHYSICS</span><div><h3>What does the heat equation say?</h3><p>At each point on a plate, temperature changes as heat flows in from warmer neighbors, flows out toward cooler neighbors, and arrives from a heater. Our simplified two-dimensional equation is:</p><div class="equation"><math display="block"><mfrac><mrow><mo>∂</mo><mi>T</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>=</mo><mi>α</mi><mrow><mo>(</mo><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>T</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>T</mi></mrow><mrow><mo>∂</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></mfrac><mo>)</mo></mrow><mo>+</mo><mi>q</mi><mrow><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow></math></div><dl class="terms"><div><dt><math><mfrac><mrow><mo>∂</mo><mi>T</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac></math></dt><dd>How fast the temperature at a point changes over time</dd></div><div><dt><math><mi>α</mi><mrow><mo>(</mo><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>T</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>T</mi></mrow><mrow><mo>∂</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></mfrac><mo>)</mo></mrow></math></dt><dd>Heat spreading from warmer neighbours to cooler ones, left–right (x) and up–down (y). Here α = 0.05</dd></div><div><dt><math><mi>q</mi><mrow><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow></math></dt><dd>Heat added by the heater at that point</dd></div></dl><p>The heater is strongest at its centre and fades smoothly with distance:</p><div class="equation"><math display="block"><mi>q</mi><mrow><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow><mo>=</mo><mn>20</mn><mi>s</mi><mo>·</mo><mi>exp</mi><mrow><mo>(</mo><mo>−</mo><mfrac><mrow><msup><mrow><mo>(</mo><mi>x</mi><mo>−</mo><msub><mi>x</mi><mi>h</mi></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mi>y</mi><mo>−</mo><msub><mi>y</mi><mi>h</mi></msub><mo>)</mo></mrow><mn>2</mn></msup></mrow><mrow><mn>2</mn><msup><mrow><mo>(</mo><mn>0.08</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo>)</mo></mrow></math></div><p class="equation-key"><b>T</b> temperature · <b>t</b> time · <b>x, y</b> position on the plate · <b>x<sub>h</sub>, y<sub>h</sub></b> heater position · <b>s</b> heater strength</p><p>In everyday words: a spot warms when heat flows into it or the heater adds energy. The plate edges are held at room temperature.</p></div></article>
           <article class="story-block"><span class="chapter">02 / THE SOLVER</span><div><h3>How does the traditional method work?</h3><p>We divide the plate into a grid of 48 × 48 small squares. Starting at room temperature, the program repeatedly estimates heat flow between neighboring squares, then advances by a tiny time step. After many steps, we have a temperature map.</p><div class="process"><div><b>01</b><span>READ each tile</span></div><span class="process-arrow">→</span><div><b>02</b><span>MOVE heat</span></div><span class="process-arrow">→</span><div><b>03</b><span>ADVANCE time</span></div><span class="process-arrow">→</span><div><b>04</b><span>REPEAT</span></div></div></div></article>
           <article class="story-block"><span class="chapter">03 / THE MODEL</span><div><h3>How does machine learning fit in?</h3><p>We first used the simulator to create examples of plates with different heater positions, strengths and times. A small neural network learned a mapping from those settings to a temperature map.</p><p>While it learned, it received two kinds of feedback: “Does your map match the simulator’s example?” and “Do your predicted temperatures change in a way that follows the heat equation?” The second check is the physics-informed part.</p><div class="loss-card"><span>TRAINING FEEDBACK</span><b>Example mismatch <i>+</i> 0.01 × heat-equation mismatch</b><small>The equation weight was selected in our validation experiment.</small></div><p>After training, prediction is one forward pass through the network. It does not march through each time step like the solver.</p></div></article>
           <article class="story-block"><span class="chapter">04 / THE FAIR TEST</span><div><h3>How do we compare them fairly?</h3><p>Both methods use the same heater position, strength, time, grid and boundary conditions. We time each on the device running this page, and compare every grid cell against the solver’s output.</p><p><b>RMSE</b> (root mean square error) summarizes how far temperatures differ. Zero means an exact match; lower is closer. Hot-area RMSE checks the hottest part separately, where an overall average might hide mistakes.</p><p>Timing is a single local-device measurement repeated several times. It does not include the model’s earlier training cost, and the result depends on the browser and device.</p></div></article>
@@ -44,26 +44,41 @@
       </div>
     </section>
     <section class="lab section-wrap" id="lab">
-      <div class="section-heading"><div><p class="eyebrow">02 — INTERACTIVE EXPERIMENT</p><h2>One plate.<br><em>One quick prediction.</em></h2></div><p class="section-note">Move the heater, change its strength or time, and see the temperature field the trained model predicts.</p></div>
+      <div class="lab-heading"><div><p class="eyebrow">02 — INTERACTIVE EXPERIMENT</p><h2>One plate. <em>One quick prediction.</em></h2></div><p class="section-note">Drag the heater on the plate, change its strength, or press play to watch the heat spread.</p></div>
       <div class="lab-card">
-        <div class="lab-topline"><span><i class="live-dot"></i> LIVE SIMULATION</span><span>48 × 48 GRID <b>·</b> ROOM TEMPERATURE 20°</span></div>
-        <div class="views">
-          <article class="view-panel"><div class="view-title"><div><h3>Trained model</h3></div><span class="method-tag model-tag">PHYSICS-INFORMED</span></div><canvas id="modelCanvas" width="480" height="480" aria-label="Neural network predicted temperature map"></canvas><div class="view-foot"><span>Predicts the whole plate in one pass</span><b id="modelTime">—</b></div></article>
+        <div class="lab-topline"><span><i class="live-dot"></i> <span id="status">LOADING MODEL…</span></span><span>48 × 48 GRID <b>·</b> ROOM TEMPERATURE 20°</span></div>
+        <div class="lab-main">
+          <div class="stage">
+            <div class="stage-inner">
+              <div class="view-title"><h3>Trained model</h3><span class="model-tag">PHYSICS-INFORMED</span></div>
+              <div class="tabs" role="group" aria-label="Map view"><button type="button" data-view="map" aria-pressed="true">Heat map</button><button type="button" data-view="surface" aria-pressed="false">3D surface</button></div>
+              <div class="plate"><canvas id="mapCanvas" width="480" height="480" role="img" aria-label="Predicted temperature map"></canvas><button type="button" id="heater" aria-label="Heater position. Drag, or use the arrow keys."></button></div>
+              <div class="view-foot"><span id="viewNote">Predicts the whole plate in one pass</span><b id="modelTime">—</b></div>
+              <div class="color-legend"><span>COOLER</span><div class="gradient-bar"></div><span>HOTTER</span><span class="legend-current" id="tempRange">—</span></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="controls">
+            <div class="control" data-key="x"><label for="heaterX"><span>HEATER X</span><output id="xOut">0.50</output></label><input id="heaterX" type="range" min="0.18" max="0.82" step="0.01" value="0.5"><div class="range-ends"><span>LEFT</span><span>RIGHT</span></div></div>
+            <div class="control" data-key="y"><label for="heaterY"><span>HEATER Y</span><output id="yOut">0.50</output></label><input id="heaterY" type="range" min="0.18" max="0.82" step="0.01" value="0.5"><div class="range-ends"><span>DOWN</span><span>UP</span></div></div>
+            <div class="control" data-key="strength"><label for="strength"><span>HEATER STRENGTH</span><output id="strengthOut">1.00</output></label><input id="strength" type="range" min="0.6" max="1.4" step="0.01" value="1"><div class="range-ends"><span>GENTLE</span><span>STRONG</span></div></div>
+            <div class="control" data-key="time"><label for="time"><span>ELAPSED TIME</span><output id="timeOut">0.300</output></label><input id="time" type="range" min="0" max="0.3" step="0.003" value="0.3"><div class="range-ends"><span>START</span><span>0.30 MODEL UNITS</span></div></div>
+              <button type="button" id="play" class="play">▶ Play heat spreading</button>
+            </div>
+            <div class="results-strip">
+              <div class="metric"><span>MODEL PEAK</span><strong id="peak">—</strong><small id="solverPeak">solver reference —</small></div>
+              <div class="metric"><span>PREDICTION ERROR <sup>RMSE</sup></span><strong id="rmse">—</strong><small>degrees vs. numerical solver</small></div>
+              <div class="metric"><span>HOT AREA ERROR</span><strong id="hotError">—</strong><small>RMSE near the hottest spots</small></div>
+              <div class="metric"><span>MODEL SPEEDUP <sup>THIS DEVICE</sup></span><strong id="speedup">—</strong><small id="times">measured in your browser</small></div>
+            </div>
+          </div>
         </div>
-        <div class="color-legend"><span>COOLER</span><div class="gradient-bar"></div><span>HOTTER</span><span class="legend-current" id="tempRange">—</span></div>
-        <div class="controls">
-          <div class="control" data-key="x"><label for="heaterX"><span>HEATER X</span><output id="xOut">0.50</output></label><input id="heaterX" type="range" min="0.18" max="0.82" step="0.01" value="0.5"><div class="range-ends"><span>LEFT</span><span>RIGHT</span></div></div>
-          <div class="control" data-key="y"><label for="heaterY"><span>HEATER Y</span><output id="yOut">0.50</output></label><input id="heaterY" type="range" min="0.18" max="0.82" step="0.01" value="0.5"><div class="range-ends"><span>DOWN</span><span>UP</span></div></div>
-          <div class="control" data-key="strength"><label for="strength"><span>HEATER STRENGTH</span><output id="strengthOut">1.00</output></label><input id="strength" type="range" min="0.6" max="1.4" step="0.01" value="1"><div class="range-ends"><span>GENTLE</span><span>STRONG</span></div></div>
-          <div class="control" data-key="time"><label for="time"><span>ELAPSED TIME</span><output id="timeOut">0.30</output></label><input id="time" type="range" min="0" max="0.3" step="0.003" value="0.3"><div class="range-ends"><span>START</span><span>0.30 MODEL UNITS</span></div></div>
-        </div>
-        <div class="results-strip"><div class="metric"><span>PREDICTION ERROR <sup>RMSE</sup></span><strong id="rmse">—</strong><small>degrees vs. numerical solver</small></div><div class="metric"><span>HOT AREA ERROR</span><strong id="hotError">—</strong><small>RMSE near the hottest spots</small></div><div class="metric"><span>MODEL SPEEDUP <sup>THIS DEVICE</sup></span><strong id="speedup">—</strong><small>measured in your browser</small></div><div class="metric metric-note"><span>READ THE RESULT</span><p>Timings vary by device and browser. The model is an approximation; the solver is our reference.</p></div></div>
       </div>
       <p class="lab-caption"><span>FIG. 01</span> Predicted temperature for the chosen heater position, strength and time. Illustrative model units; not measured metal temperatures.</p>
     </section>
 
     <footer><a class="brand" href="#home" aria-label="Baku Higher Oil School — Home"><img src="baku-higher-oil-school-logo.png" alt="Baku Higher Oil School"></a><p>Built to make the mathematics visible.</p><a href="#home">BACK TO TOP ↑</a></footer>
   </main>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=4" defer></script>
 </body>
 </html>
