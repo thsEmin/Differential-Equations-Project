@@ -78,9 +78,11 @@ function update(){
   const x=+controls.x.value,y=+controls.y.value,strength=+controls.strength.value,seconds=+controls.time.value;
   $('xOut').value=x.toFixed(2);$('yOut').value=y.toFixed(2);$('strengthOut').value=strength.toFixed(2);$('timeOut').value=seconds.toFixed(3);
   const steps=Math.round(seconds/DT),reference=solve(x,y,strength,steps),prediction=predict(x,y,strength,seconds);
-  const min=AMBIENT,max=Math.max(...reference,...prediction);
+  // Fixed colour scale, so a weaker heater or an earlier time looks dimmer.
+  // 23.3° covers the hottest centred heater at full strength and final time.
+  const min=AMBIENT,max=23.3;
   draw($('modelCanvas'),prediction,min,max,x,y);
-  $('tempRange').textContent=`${min.toFixed(2)}° — ${max.toFixed(2)}°`;
+  $('tempRange').textContent=`SCALE ${min.toFixed(1)}° — ${max.toFixed(1)}° · PEAK ${Math.max(...prediction).toFixed(2)}°`;
   $('rmse').textContent=rmse(reference,prediction).toFixed(4);
   const hottest=Math.max(...reference)-AMBIENT;
   $('hotError').textContent=rmse(reference,prediction,i=>reference[i]-AMBIENT>=hottest*.5).toFixed(4);
