@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# Simulation arrays: too large for GitHub, rebuilt by `python run.py --prepare-data-only`
+results/*_frames.npy
+results/*.pending.*
+
+# Local files unrelated to this project
+.conversion/
+*.xlsx
+WhatsApp Image*

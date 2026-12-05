@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from heat import ALPHA, AMBIENT, DT, N, source
+from heat import ALPHA, AMBIENT, DT, N, STEPS, source
 
 
 class Network:
@@ -58,7 +58,7 @@ class Network:
             setattr(self, name, getattr(self, name) - rate * corrected / (np.sqrt(variance) + 1e-8))
 
     def predict(self, x_heater, y_heater, strength, time):
-        inp = np.array([[x_heater, y_heater, strength, time / (DT * 100)]])
+        inp = np.array([[x_heater, y_heater, strength, time / (DT * STEPS)]])
         rise, _ = self.forward(inp)
         return rise[0] + AMBIENT
 
@@ -106,7 +106,7 @@ def physics_loss_and_gradient(before, after, cases, step_gap):
 
 
 def make_inputs(cases, steps):
-    return np.column_stack((cases, np.asarray(steps) / 100))
+    return np.column_stack((cases, np.asarray(steps) / STEPS))
 
 
 def train(model, cases, frames, training_steps=30000, physics_weight=0.01, rate=0.001,
@@ -151,7 +151,7 @@ def train(model, cases, frames, training_steps=30000, physics_weight=0.01, rate=
         gradients = list(model.backward(inputs, hidden, gradient))
         if physics_weight:
             # Use one stable simulator step, including a backward pair at the endpoint.
-            physics_steps = np.minimum(steps, 99)
+            physics_steps = np.minimum(steps, STEPS - 1)
             physics_inputs = make_inputs(batch_cases, physics_steps)
             before, before_hidden = model.forward(physics_inputs)
             future_inputs = make_inputs(batch_cases, physics_steps + 1)

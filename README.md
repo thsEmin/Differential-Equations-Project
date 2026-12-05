@@ -2,9 +2,9 @@
 
 This project compares a heat-equation simulator with one physics-informed neural network written in NumPy. The network learns from example temperature maps and receives a penalty when its predicted changes violate the heat equation.
 
-The plate is a 24 × 24 grid. Its edges stay at 20 degrees. A Gaussian heater can move within the plate and change strength. Time and distance are normalized units; the temperature values are illustrative, not calibrated measurements of a particular metal.
+The plate is a 48 × 48 grid. Its edges stay at 20 degrees. A Gaussian heater can move within the plate and change strength. Time and distance are normalized units; the temperature values are illustrative, not calibrated measurements of a particular metal.
 
-The equation is `temperature change = alpha × spatial Laplacian + heater power`. `heat.py` approximates it by updating the interior grid cells at each small time step. The chosen step size satisfies the explicit two-dimensional diffusion stability limit `DT <= DX² / (4 × ALPHA)`.
+The equation is `temperature change = alpha × spatial Laplacian + heater power`. `heat.py` approximates it by updating the interior grid cells at each small time step. At 48 × 48, the 0.0015 time step satisfies the explicit diffusion stability limit `DT <= DX² / (4 × ALPHA)`. Two hundred steps cover the same 0.3 model-time range.
 
 ## Run
 
@@ -18,7 +18,7 @@ python demo.py
 
 If `python` points to the Windows Store placeholder, use your installed Python executable instead. For a quicker trial: `python run.py --train-cases 20 --test-cases 5 --training-steps 30`.
 
-`run.py` saves the network and `metrics.json` in `results/`. The test heater settings use a separate random seed and are never used for training. RMSE is measured on the final full temperature map. Timing compares one full solver run with one full network map prediction, on the same machine. Training and example-generation time are listed separately. NumPy operations and Python loops have different overheads, so these timings characterize this implementation rather than all possible solvers or hardware.
+`run.py` saves the network and `metrics.json` in `results/`. The test heater settings use a separate random seed and are never used for training. RMSE is measured on the final full 48 × 48 temperature map. Timing compares one full solver run with one full network map prediction, on the same machine. Training and example-generation time are listed separately. NumPy operations and Python loops have different overheads, so these timings characterize this implementation rather than all possible solvers or hardware.
 
 ## Files
 
@@ -33,13 +33,13 @@ The equation penalty compares network predictions one stable solver step apart. 
 
 ## Dataset splits
 
-Defaults are 2,000 training configurations, 200 validation configurations, and 200 test configurations. Each has 101 maps of 24 × 24 temperatures. These are disjoint heater configurations, not randomly split frames from the same simulation. Seeds are recorded in the metrics, and exact duplicate configurations are checked.
+Defaults are 2,000 training configurations, 200 validation configurations, and 200 test configurations. Each has 201 maps of 48 × 48 temperatures. These are disjoint heater configurations, not randomly split frames from the same simulation. Seeds are recorded in the metrics, and exact duplicate configurations are checked.
 
 The validation set (sometimes called a cross-validation set) is a fixed holdout, not k-fold cross-validation. Every 500 training updates, validation RMSE at six times selects the best checkpoint. Validation examples do not contribute gradients. The separate test set evaluates the selected checkpoint. Use `--training-steps` (default maximum 30,000) and `--batch-size` (default 32). Each epoch now shuffles and visits every training map once. A partial final batch completes each epoch. Training stops after eight validation checks without a cumulative 0.5% improvement, and restores the checkpoint with the lowest validation RMSE. Metrics record the selected step, equivalent epochs, steps completed, and whether training stopped at a plateau or the limit.
 
-`results/dataset_splits.npz` stores the heater settings. `train_frames.npy`, `validation_frames.npy`, and `test_frames.npy` in `results/` store all temperature maps as float32 arrays using about 558 MB total. They are memory-mapped to limit working memory. Training reuses compatible saved datasets by default. Missing, corrupted, or incompatible splits are regenerated automatically. Use `--train-cases`, `--validation-cases`, and `--test-cases` to change the sizes.
+`results/dataset_splits.npz` stores the heater settings. `train_frames.npy`, `validation_frames.npy`, and `test_frames.npy` in `results/` store all temperature maps as float32 arrays using about 4.45 GB total. They are memory-mapped to limit working memory. Training reuses compatible saved datasets by default. Missing, corrupted, or incompatible splits are regenerated automatically. Use `--train-cases`, `--validation-cases`, and `--test-cases` to change the sizes.
 
-Run `python check_accuracy.py` to evaluate the saved model on 40 additional unseen configurations at six times, including the initial state, and generate `results/accuracy_comparison.png`. This check reports relative error against temperature rise above ambient, which avoids hiding errors behind the constant 20-degree background. Initial and edge temperatures are enforced exactly by multiplying predicted temperature rise by normalized time and a mask that is zero on the edges. The neural approximations are not guaranteed to preserve physical bounds. The saved `metrics_before_improvement.json` contains the original run for comparison.
+Run `python check_accuracy.py` to evaluate the saved model on 40 additional unseen configurations at six times, including the initial state, and generate `results/accuracy_comparison.png`. This check reports relative error against temperature rise above ambient, which avoids hiding errors behind the constant 20-degree background. Initial and edge temperatures are enforced exactly by multiplying predicted temperature rise by normalized time and a mask that is zero on the edges. The neural approximations are not guaranteed to preserve physical bounds. The saved `metrics_before_improvement.json` contains the original 24 × 24 run for comparison.
 
 
 
@@ -63,7 +63,7 @@ The lowest validation-RMSE checkpoint from this single training run is selected.
 
 ## Exporting to ONNX
 
-Run `python export_onnx.py` to create `results/physics_informed.onnx`. It accepts batches of `[heater_x, heater_y, strength, time]` and returns `24 × 24` temperature maps. Time uses this project's model units, with training covering 0–0.3. The script checks the ONNX file and compares ONNX Runtime output against NumPy predictions before reporting success.
+Run `python export_onnx.py` to create `results/physics_informed.onnx`. It accepts batches of `[heater_x, heater_y, strength, time]` and returns `48 × 48` temperature maps. Time uses this project's model units, with training covering 0–0.3. The script checks the ONNX file and compares ONNX Runtime output against NumPy predictions before reporting success.
 
 ## Project website
 

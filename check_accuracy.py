@@ -5,7 +5,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from heat import AMBIENT, DT, sample_cases, simulate
+from heat import AMBIENT, DT, STEPS, sample_cases, simulate
 from model import Network
 
 output = Path("results")
@@ -19,7 +19,7 @@ for name, model in models.items():
     max_error = 0.0
     for case in sample_cases(40, 2026):
         frames = simulate(*case)
-        for step in (0, 10, 25, 50, 75, 100):
+        for step in (0, round(STEPS*.1), round(STEPS*.25), round(STEPS*.5), round(STEPS*.75), STEPS):
             reference = frames[step]
             error = model.predict(*case, step * DT) - reference
             squared_error += float(np.sum(error**2))
@@ -31,8 +31,8 @@ for name, model in models.items():
                     "maximum_absolute_error": max_error}
 (output / "accuracy_check.json").write_text(json.dumps(report, indent=2))
 case = (0.5, 0.5, 1.0)
-reference = simulate(*case, 50)[-1]
-maps = [reference] + [model.predict(*case, 50 * DT) for model in models.values()]
+reference = simulate(*case, round(STEPS*.5))[-1]
+maps = [reference] + [model.predict(*case, round(STEPS*.5) * DT) for model in models.values()]
 fig, axes = plt.subplots(1, 2, figsize=(12, 4), layout="constrained")
 for ax, data, title in zip(axes, maps, ("Heat equation", "Equation-informed model")):
     image = ax.imshow(data, origin="lower", extent=(0, 1, 0, 1), vmin=AMBIENT,

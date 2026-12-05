@@ -1,12 +1,14 @@
 """Accuracy by simulation time, including exact initial and edge checks."""
 import numpy as np
-from heat import AMBIENT, N
+from heat import AMBIENT, N, STEPS
 from model import make_inputs
 
 
 def evaluate_times(model, cases, frames):
     report = {}
-    for step in (0, 10, 25, 50, 75, 100):
+    time_steps = sorted(set((0, round(STEPS * 0.1), round(STEPS * 0.25),
+                             round(STEPS * 0.5), round(STEPS * 0.75), STEPS)))
+    for step in time_steps:
         rise, _ = model.forward(make_inputs(cases, np.full(len(cases), step)))
         reference = frames[:, step] - AMBIENT
         error = rise - reference

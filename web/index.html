@@ -44,12 +44,11 @@
       </div>
     </section>
     <section class="lab section-wrap" id="lab">
-      <div class="section-heading"><div><p class="eyebrow">02 — INTERACTIVE EXPERIMENT</p><h2>Same plate.<br><em>Different approach.</em></h2></div><p class="section-note">Move the heater, change its strength or time, and compare the temperature fields. Both images share a scale.</p></div>
+      <div class="section-heading"><div><p class="eyebrow">02 — INTERACTIVE EXPERIMENT</p><h2>One plate.<br><em>One quick prediction.</em></h2></div><p class="section-note">Move the heater, change its strength or time, and see the temperature field the trained model predicts.</p></div>
       <div class="lab-card">
         <div class="lab-topline"><span><i class="live-dot"></i> LIVE SIMULATION</span><span>48 × 48 GRID <b>·</b> ROOM TEMPERATURE 20°</span></div>
         <div class="views">
-          <article class="view-panel"><div class="view-title"><div><span class="method-num">A</span><h3>Numerical solver</h3></div><span class="method-tag">REFERENCE</span></div><canvas id="solverCanvas" width="480" height="480" aria-label="Numerical solver temperature map"></canvas><div class="view-foot"><span>Follows the heat equation in small time steps</span><b id="solverTime">—</b></div></article>
-          <article class="view-panel"><div class="view-title"><div><span class="method-num model-num">B</span><h3>Trained model</h3></div><span class="method-tag model-tag">PHYSICS-INFORMED</span></div><canvas id="modelCanvas" width="480" height="480" aria-label="Neural network predicted temperature map"></canvas><div class="view-foot"><span>Predicts the whole plate in one pass</span><b id="modelTime">—</b></div></article>
+          <article class="view-panel"><div class="view-title"><div><h3>Trained model</h3></div><span class="method-tag model-tag">PHYSICS-INFORMED</span></div><canvas id="modelCanvas" width="480" height="480" aria-label="Neural network predicted temperature map"></canvas><div class="view-foot"><span>Predicts the whole plate in one pass</span><b id="modelTime">—</b></div></article>
         </div>
         <div class="color-legend"><span>COOLER</span><div class="gradient-bar"></div><span>HOTTER</span><span class="legend-current" id="tempRange">—</span></div>
         <div class="controls">
@@ -60,7 +59,7 @@
         </div>
         <div class="results-strip"><div class="metric"><span>PREDICTION ERROR <sup>RMSE</sup></span><strong id="rmse">—</strong><small>degrees vs. numerical solver</small></div><div class="metric"><span>HOT AREA ERROR</span><strong id="hotError">—</strong><small>RMSE near the hottest spots</small></div><div class="metric"><span>MODEL SPEEDUP <sup>THIS DEVICE</sup></span><strong id="speedup">—</strong><small>measured in your browser</small></div><div class="metric metric-note"><span>READ THE RESULT</span><p>Timings vary by device and browser. The model is an approximation; the solver is our reference.</p></div></div>
       </div>
-      <p class="lab-caption"><span>FIG. 01</span> Predicted and simulated temperature for the same heater, strength and time. Illustrative model units; not measured metal temperatures.</p>
+      <p class="lab-caption"><span>FIG. 01</span> Predicted temperature for the chosen heater position, strength and time. Illustrative model units; not measured metal temperatures.</p>
     </section>
 
     <footer><a class="brand" href="#home" aria-label="Baku Higher Oil School — Home"><img src="baku-higher-oil-school-logo.png" alt="Baku Higher Oil School"></a><p>Built to make the mathematics visible.</p><a href="#home">BACK TO TOP ↑</a></footer>

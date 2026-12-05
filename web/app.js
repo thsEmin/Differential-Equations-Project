@@ -1,4 +1,4 @@
-const N = 24, ALPHA = 0.05, DT = 0.003, STEPS = 100, AMBIENT = 20, DX = 1 / (N - 1);
+const N = 48, ALPHA = 0.05, DT = 0.0015, STEPS = 200, AMBIENT = 20, DX = 1 / (N - 1);
 const $ = (id) => document.getElementById(id);
 const controls = { x: $('heaterX'), y: $('heaterY'), strength: $('strength'), time: $('time') };
 const state = { model: null, timer: null };
@@ -79,16 +79,15 @@ function update(){
   $('xOut').value=x.toFixed(2);$('yOut').value=y.toFixed(2);$('strengthOut').value=strength.toFixed(2);$('timeOut').value=seconds.toFixed(3);
   const steps=Math.round(seconds/DT),reference=solve(x,y,strength,steps),prediction=predict(x,y,strength,seconds);
   const min=AMBIENT,max=Math.max(...reference,...prediction);
-  draw($('solverCanvas'),reference,min,max,x,y);draw($('modelCanvas'),prediction,min,max,x,y);
+  draw($('modelCanvas'),prediction,min,max,x,y);
   $('tempRange').textContent=`${min.toFixed(2)}° — ${max.toFixed(2)}°`;
   $('rmse').textContent=rmse(reference,prediction).toFixed(4);
   const hottest=Math.max(...reference)-AMBIENT;
   $('hotError').textContent=rmse(reference,prediction,i=>reference[i]-AMBIENT>=hottest*.5).toFixed(4);
-  $('solverTime').textContent='calculating…';$('modelTime').textContent='calculating…';$('speedup').textContent='—';
+  $('modelTime').textContent='calculating…';$('speedup').textContent='—';
   clearTimeout(state.timer);
   state.timer=setTimeout(()=>{
     const timing=benchmark(x,y,strength,steps);
-    $('solverTime').textContent=`${timing.solver.toFixed(3)} ms`;
     $('modelTime').textContent=`${timing.model.toFixed(3)} ms`;
     $('speedup').textContent=`${(timing.solver/Math.max(timing.model,.00001)).toFixed(1)}×`;
   },50);

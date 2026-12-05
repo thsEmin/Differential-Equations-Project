@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider
 import numpy as np
 
-from heat import DT, STEPS, simulate
+from heat import DT, N, STEPS, simulate
 from model import Network
 
 
@@ -20,7 +20,7 @@ def main():
     labels = ("Heat equation solver", "Equation-informed network")
     images = []
     for ax, label in zip(axes, labels):
-        image = ax.imshow(np.zeros((24, 24)), origin="lower", extent=(0, 1, 0, 1), cmap="inferno")
+        image = ax.imshow(np.zeros((N, N)), origin="lower", extent=(0, 1, 0, 1), cmap="inferno")
         ax.set_title(label)
         images.append(image)
     sliders = []

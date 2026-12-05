@@ -2,10 +2,10 @@
 
 import numpy as np
 
-N = 24
+N = 48
 ALPHA = 0.05
-DT = 0.003
-STEPS = 100
+DT = 0.0015
+STEPS = 200
 AMBIENT = 20.0
 X = np.linspace(0.0, 1.0, N)
 XX, YY = np.meshgrid(X, X)

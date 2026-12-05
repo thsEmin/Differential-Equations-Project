@@ -8,7 +8,7 @@ import onnxruntime as ort
 import torch
 from torch import nn
 
-from heat import AMBIENT, DT, N
+from heat import AMBIENT, DT, N, STEPS
 from model import Network
 
 
@@ -26,7 +26,7 @@ class PortableHeatModel(nn.Module):
 
     def forward(self, inputs):
         # Inputs: [heater_x, heater_y, strength, time_seconds], each a batch row.
-        normalized_time = inputs[:, 3:4] / (DT * 100.0)
+        normalized_time = inputs[:, 3:4] / (DT * STEPS)
         normalized_inputs = torch.cat((inputs[:, :3], normalized_time), dim=1)
         xy = normalized_inputs[:, :2].unsqueeze(-1)
         frequencies = torch.arange(1, 5, dtype=inputs.dtype, device=inputs.device) * np.pi
@@ -57,7 +57,7 @@ def main():
     onnx.checker.check_model(exported)
     session = ort.InferenceSession(str(output_path), providers=["CPUExecutionProvider"])
     cases = np.array([[0.5, 0.5, 1.0, 0.15], [0.28, 0.71, 1.3, 0.075],
-                      [0.8, 0.2, 0.7, 0.3]], dtype=np.float32)
+                      [0.8, 0.2, 0.7, DT*STEPS]], dtype=np.float32)
     actual = session.run(["temperature"], {"heater_time": cases})[0]
     expected = np.stack([
         numpy_model.predict(x, y, strength, time)

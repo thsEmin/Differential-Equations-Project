@@ -76,7 +76,7 @@ def main():
         reference = simulate(*case)[-1]
         solver_times.append(perf_counter() - start)
         start = perf_counter()
-        predicted = model.predict(*case, 100 * DT)
+        predicted = model.predict(*case, STEPS * DT)
         inference_times.append(perf_counter() - start)
         errors.append(float(np.sqrt(np.mean((predicted - reference) ** 2))))
     summary["models"][label] = {

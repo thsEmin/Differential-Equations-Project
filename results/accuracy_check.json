@@ -1,7 +1,7 @@
 {
   "physics_informed": {
-    "rmse": 0.019696925904007526,
-    "relative_temperature_rise_error": 0.06872975490010033,
-    "maximum_absolute_error": 0.30990159598628964
+    "rmse": 0.020585217021877676,
+    "relative_temperature_rise_error": 0.07061596864503071,
+    "maximum_absolute_error": 0.3298229709854539
   }
 }
